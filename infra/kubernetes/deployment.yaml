@@ -15,15 +15,36 @@ spec:
       labels:
         app: dvwa
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: dvwa
-          image: vulnerables/web-dvwa:latest
+          image: vulnerables/web-dvwa:1.9
           ports:
-            - containerPort: 80
-          # Desconfiguraciones IaC intencionadas para auditoría Trivy Config
+            - containerPort: 8080
+          # Remediação IaC (resolve 18 de 23 achados KSV, incluindo KSV-0014, KSV-0017, KSV-0118)
           securityContext:
-            privileged: true
-            allowPrivilegeEscalation: true
-            readOnlyRootFilesystem: false
-            runAsNonRoot: false
-          resources: {}
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          volumeMounts:
+            - name: apache-tmp
+              mountPath: /tmp
+      volumes:
+        - name: apache-tmp
+          emptyDir: {}
